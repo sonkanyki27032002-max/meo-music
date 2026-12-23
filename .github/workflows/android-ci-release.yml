@@ -1,0 +1,140 @@
+name: Meo Music Android CI & Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      build_channel:
+        description: 'Build channel (development / test)'
+        required: false
+        default: 'test'
+
+permissions:
+  contents: write
+
+jobs:
+  verify-and-build:
+    name: Automated Tests & Build APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Ensure Gradle wrapper is executable
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+          fi
+
+      - name: Run Automated Unit & Integration Tests
+        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Upload Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Extract Version Info & Compute SHA-256
+        id: meta
+        run: |
+          VERSION_CODE=$(grep -E 'versionCode\s*=' app/build.gradle.kts | head -n 1 | sed -E 's/[^0-9]//g')
+          VERSION_NAME=$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          RELEASE_DATE=$(date -u +"%Y-%m-%d")
+          APK_SOURCE="app/build/outputs/apk/debug/app-debug.apk"
+          APK_FILENAME="MeoMusic-v${VERSION_NAME}-code${VERSION_CODE}-debug.apk"
+          mkdir -p release-dist
+          cp "${APK_SOURCE}" "release-dist/${APK_FILENAME}"
+          SHA256=$(sha256sum "release-dist/${APK_FILENAME}" | awk '{print $1}')
+
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "release_date=${RELEASE_DATE}" >> "$GITHUB_OUTPUT"
+          echo "apk_filename=${APK_FILENAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+
+          TAG_NAME="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_REF}" != refs/tags/* ]]; then
+            TAG_NAME="v${VERSION_NAME}"
+          fi
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG_NAME}/${APK_FILENAME}"
+
+          cat <<EOF > release-dist/update-manifest.json
+          {
+            "versionCode": ${VERSION_CODE},
+            "versionName": "${VERSION_NAME}",
+            "releaseDate": "${RELEASE_DATE}",
+            "releaseNotes": "Meo Music v${VERSION_NAME} - Native Android Lock Screen Media3 Controls, Smart Home Widget (Clock + Gregorian + Vietnamese Lunar Calendar + Music Player), Real 10-Band EQ & Live VU Meter, Non-Destructive Room Migration v3->v4, Real Backup/Restore & GitHub Auto-Update.",
+            "apkUrl": "${APK_URL}",
+            "sha256": "${SHA256}",
+            "minimumSupportedVersion": 1
+          }
+          EOF
+
+          cat release-dist/update-manifest.json
+
+      - name: Upload APK & Update Manifest Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: meo-music-apk-v${{ steps.meta.outputs.version_name }}
+          path: |
+            release-dist/${{ steps.meta.outputs.apk_filename }}
+            release-dist/update-manifest.json
+
+      - name: Create GitHub Release (on tag push v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION_NAME="${{ steps.meta.outputs.version_name }}"
+          VERSION_CODE="${{ steps.meta.outputs.version_code }}"
+          RELEASE_DATE="${{ steps.meta.outputs.release_date }}"
+          APK_FILE="release-dist/${{ steps.meta.outputs.apk_filename }}"
+          SHA256="${{ steps.meta.outputs.apk_sha256 }}"
+
+          NOTES_FILE="release-dist/release-notes.md"
+          cat <<EOF > "${NOTES_FILE}"
+          ## Meo Music v${VERSION_NAME} (Build ${VERSION_CODE}) — ${RELEASE_DATE}
+
+          ### Highlights
+          - **Real Android Lock Screen & MediaStyle Notification**: Native Media3 \`MediaSessionService\` with full queue, album artwork, Bluetooth AVRCP, and headset controls.
+          - **Meo Music Smart Widget**: Resizable Home Screen Widget (Small / Medium / Large) combining native \`<TextClock>\` (12h/24h), Vietnamese Gregorian Calendar, Vietnamese Lunar Calendar (UTC+7, leap months & Can Chi), and live MediaSession Music Controls.
+          - **Real Audio Engine**: Live PCM Stereo VU Meter & 16-Band Spectrum Visualizer (\`PcmAudioProcessor\`), real 10-Band EQ (\`DynamicsProcessing\` / mapped \`Equalizer\`), Hardware Bass Boost, Pure Audio Mode, Playback Speed, real FLAC/WAV/ID3 metadata & ReplayGain, and real \`.lrc\` / embedded Lyrics.
+          - **Fixed Playlist & Library**: Reactive playlist opening, rename, add/remove songs safely, reorder, M3U import/export, Genres, Sorting, Batch Actions, Excluded Folders, Queue Recovery, and non-destructive Room \`MIGRATION_3_4\`.
+          - **Real Backup & Restore + Automatic Update Checker**: Full JSON backup/restore via Storage Access Framework and SHA-256 + signature verified GitHub Releases update flow.
+
+          ### Integrity & Build Details
+          - **APK Filename**: \`${{ steps.meta.outputs.apk_filename }}\`
+          - **Version Name**: \`${VERSION_NAME}\`
+          - **Version Code**: \`${VERSION_CODE}\`
+          - **Build Type**: Debug-signed (compatible with existing \`com.meomusic.app.debug\` installs; no custom release keystore configured)
+          - **SHA-256**: \`${SHA256}\`
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${APK_FILE}" "release-dist/update-manifest.json" --clobber
+          else
+            gh release create "${TAG}" "${APK_FILE}" "release-dist/update-manifest.json" \
+              --title "Meo Music v${VERSION_NAME}" \
+              --notes-file "${NOTES_FILE}"
+          fi

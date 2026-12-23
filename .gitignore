@@ -1,0 +1,41 @@
+# Android / Gradle
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+*.hprof
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Secrets, Signing Keys & Credentials (NEVER commit)
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.secret
+.env
+.env.*
+secrets.properties
+signing.properties
+keystore.properties
+google-services.json
+*service-account*.json
+*credentials*.json
+
+# Build Artifacts & Archives
+*.apk
+*.aab
+*.ap_
+*.dex
+*.rar
+*.zip

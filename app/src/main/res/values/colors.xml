@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sony Xperia 1 IV Audiophile Palette -->
+    <color name="xperia_black">#0A0A0A</color>
+    <color name="xperia_surface_card">#151419</color>
+    <color name="xperia_surface_elevated">#1E1C28</color>
+    <color name="xperia_purple_gradient">#6F4FF2</color>
+    <color name="xperia_purple_accent">#B89CFF</color>
+    <color name="xperia_purple_glow">#4B32B3</color>
+    <color name="xperia_text_primary">#FFFFFF</color>
+    <color name="xperia_text_secondary">#A0A0A0</color>
+    <color name="xperia_text_tertiary">#666675</color>
+    <color name="xperia_border">#232130</color>
+    <color name="xperia_gold_hires">#E5B852</color>
+    <color name="xperia_glass_fill">#1AFFFFFF</color>
+</resources>

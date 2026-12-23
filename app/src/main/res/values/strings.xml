@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Meo Music</string>
+    <string name="app_display_name">Meo Music</string>
+    <string name="app_greeting">Nhạc của bạn</string>
+    <string name="app_subtitle">Một chút nhạc, một chút bình yên</string>
+
+    <!-- Search & Filters -->
+    <string name="search_hint">Tìm bài hát, nghệ sĩ, album…</string>
+    <string name="filter_all">Tất cả</string>
+    <string name="filter_album">Album</string>
+    <string name="filter_artist">Nghệ sĩ</string>
+    <string name="filter_playlist">Playlist</string>
+    <string name="filter_favorite">Yêu thích</string>
+
+    <!-- Home Sections -->
+    <string name="section_featured">PLAYLIST NỔI BẬT</string>
+    <string name="section_recent">Nghe gần đây</string>
+    <string name="section_new_albums">Album mới thêm</string>
+    <string name="section_ai_playlist">Playlist AI hôm nay</string>
+    <string name="section_favorites">Bài hát yêu thích</string>
+    <string name="see_all">Xem tất cả</string>
+
+    <!-- Bottom Nav -->
+    <string name="nav_home">Trang chủ</string>
+    <string name="nav_library">Thư viện</string>
+    <string name="nav_search">Tìm kiếm</string>
+    <string name="nav_audiophile">Âm thanh</string>
+    <string name="nav_settings">Cài đặt</string>
+
+    <!-- Now Playing -->
+    <string name="now_playing">ĐANG PHÁT</string>
+    <string name="lyrics">Lời bài hát</string>
+    <string name="sleep_timer">Hẹn giờ</string>
+    <string name="queue">Hàng đợi</string>
+
+    <!-- Audiophile -->
+    <string name="audiophile_title">Audiophile Mode</string>
+    <string name="audiophile_desc">Tối ưu xuất âm thanh Bit-Perfect cho Sony Xperia 1 IV</string>
+    <string name="codec_label">Codec hiện tại</string>
+    <string name="sample_rate_label">Sample Rate</string>
+    <string name="bit_depth_label">Bit Depth</string>
+    <string name="bitrate_label">Bitrate</string>
+    <string name="connected_output_label">Thiết bị ngõ ra</string>
+    <string name="ldac_status_label">LDAC 990 kbps</string>
+    <string name="hires_audio_label">Hi-Res Audio</string>
+    <string name="dsee_ultimate_label">DSEE Ultimate AI Upscale</string>
+    <string name="dc_phase_label">DC Phase Linearizer</string>
+    <string name="bit_perfect_label">Bit-Perfect USB/DAC Direct</string>
+
+    <!-- Equalizer -->
+    <string name="eq_title">Bộ cân bằng âm sắc 10 Band</string>
+    <string name="eq_preset_sony">Sony Signature</string>
+    <string name="eq_preset_vocal">Vocal Clarity</string>
+    <string name="eq_preset_bass">Deep Bass</string>
+    <string name="eq_preset_classical">Classical</string>
+    <string name="eq_preset_rock">Rock Dynamics</string>
+    <string name="eq_preset_custom">Tùy chỉnh</string>
+
+    <!-- Cloud Sync -->
+    <string name="cloud_sync_title">Đồng bộ Đám mây</string>
+    <string name="google_drive">Google Drive</string>
+    <string name="one_drive">OneDrive</string>
+    <string name="backup_library">Sao lưu thư viện &amp; EQ</string>
+    <string name="restore_library">Khôi phục thư viện</string>
+
+    <!-- Widget -->
+    <string name="widget_name">Meo Music Smart Widget</string>
+    <string name="widget_description">Đồng hồ, Lịch Dương, Lịch Âm Việt Nam và Trình phát nhạc Meo Music</string>
+</resources>
