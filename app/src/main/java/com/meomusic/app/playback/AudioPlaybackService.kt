@@ -204,6 +204,16 @@ class AudioPlaybackService : MediaSessionService() {
         val quality = currentQualityLabel.ifBlank {
             metadata.extras?.getString(EXTRA_QUALITY_LABEL).orEmpty()
         }
+        val songId = currentPlayer.currentMediaItem?.mediaId?.toLongOrNull()
+            ?: metadata.extras?.getLong("song_id", -1L)
+            ?: -1L
+        val repeatModeStr = when (currentPlayer.repeatMode) {
+            Player.REPEAT_MODE_ALL -> "ALL"
+            Player.REPEAT_MODE_ONE -> "ONE"
+            else -> "OFF"
+        }
+        val prevSnapshot = WidgetPreferences.getPlaybackSnapshot(this)
+        val sameSong = songId > 0L && prevSnapshot.songId == songId
 
         runCatching {
             WidgetPreferences.updatePlaybackSnapshot(
@@ -212,9 +222,16 @@ class AudioPlaybackService : MediaSessionService() {
                 artist = artist,
                 artworkUri = artworkUri,
                 isPlaying = currentPlayer.isPlaying,
-                qualityLabel = quality
+                qualityLabel = quality,
+                notifyWidget = true,
+                songId = songId,
+                isFavorite = if (sameSong) prevSnapshot.isFavorite else false,
+                isShuffle = currentPlayer.shuffleModeEnabled,
+                repeatMode = repeatModeStr,
+                positionMs = currentPlayer.currentPosition.coerceAtLeast(0L),
+                durationMs = currentPlayer.duration.coerceAtLeast(0L),
+                albumAccentHex = if (sameSong) prevSnapshot.albumAccentHex else 0L
             )
-            XperiaMusicWidgetReceiver.requestUpdate(this)
         }
     }
 

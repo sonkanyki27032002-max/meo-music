@@ -1,40 +1,36 @@
-# MEO MUSIC — RELEASE NOTES (v2.1.0)
+# MEO MUSIC — RELEASE NOTES (v2.2.0)
 
-**Phiên bản:** `2.1.0`  
-**Version Code:** `2`  
+**Phiên bản:** `2.2.0`  
+**Version Code:** `3`  
 **Package ID (Debug):** `com.meomusic.app.debug` (`applicationId = com.meomusic.app`)  
 **Ngày phát hành:** 2026-12-23  
-**Loại bản dựng:** Debug-signed APK (tương thích nâng cấp trực tiếp lên bản `MeoMusic-v1.0`/`v2.0` đã cài trước đó mà không mất dữ liệu; không tự tạo signing key mới thay thế).
+**Loại bản dựng:** Debug-signed APK (cùng chữ ký debug & `applicationId`, nâng cấp đè trực tiếp lên `v1.0`/`v2.0`/`v2.1.0` mà không mất dữ liệu).
 
 ---
 
-## Tính năng mới & Nâng cấp chính
+## Tính năng mới trong v2.2.0 — GIAI ĐOẠN 15: MEO MUSIC PREMIUM CAT WIDGET
 
-### 1. Real Android Lock Screen & Media Notification (Media3)
-- Gỡ bỏ màn hình khóa & AOD mô phỏng giả trong ứng dụng.
-- Tích hợp Media3 `MediaSessionService` đơn nhất, hiển thị đầy đủ tên bài hát, nghệ sĩ, album, ảnh bìa trên màn hình khóa thật của Android, MediaStyle Notification, tai nghe Bluetooth AVRCP và AOD được nhà sản xuất hỗ trợ.
-- Hỗ trợ điều khiển Play/Pause, Previous/Next, Seek và đồng bộ trạng thái 2 chiều ngay cả khi khóa màn hình hoặc đóng giao diện ứng dụng.
+### 1. 6 Giao diện Widget Mèo 3D Cao Cấp (Tách lớp riêng biệt)
+Mỗi Theme sử dụng một hình ảnh mèo 3D độ phân giải cao, nền trong suốt sạch (tách riêng hoàn toàn khỏi khung nền và các nút điều khiển thật):
+- **Theme 1 — Sleepy Cat**: Mèo xám trắng ngủ bình yên trên viền khung nhạc, đuôi rủ xuống cạnh phải, kính xanh đen Neon Green + biểu tượng `Zzz` khi tạm dừng.
+- **Theme 2 — Headphone Cat**: Mèo đeo tai nghe trắng bạc mắt nhắm thư giãn, viền Neon Green + họa tiết cột Equalizer.
+- **Theme 3 — Peeking Cat**: Mèo mở mắt to tròn dễ thương, hai chân trước bám mép khung Widget, trang trí dấu chân mèo.
+- **Theme 4 — Orange Cat**: Mèo cam trắng ngủ ấm áp trên **khung nhạc giả gỗ Cozy Wooden** với vân gỗ tự nhiên, nút bấm gỗ nâu vàng và thẻ dấu chân mèo treo cạnh bên.
+- **Theme 5 — Playful Cat**: Mèo nằm ngửa giơ hai chân đệm hồng đáng yêu, khung kính xanh ngọc trong suốt + dấu chân mèo trang trí.
+- **Theme 6 — Cat Ears Player**: Mèo nhìn thẳng từ phía sau **khung phát nhạc hình tai mèo phát sáng Neon Green** kèm râu mèo & dấu chân phát sáng.
 
-### 2. Meo Music Smart Widget (Home Screen)
-- Widget Android thực sự có thể thay đổi kích thước (**Small / Medium / Large**) kết hợp:
-  - **Đồng hồ kỹ thuật số** dùng `<TextClock>` gốc của Android (hỗ trợ 12h/24h, không chạy service nền, tiết kiệm pin).
-  - **Lịch Dương tiếng Việt** (VD: `Thứ Tư, 23/12/2026`), tự động cập nhật khi sang ngày mới.
-  - **Lịch Âm Việt Nam chuẩn thiên văn (UTC+7)** hỗ trợ đầy đủ năm nhuận, tháng nhuận âm lịch và tùy chọn hiển thị Can Chi (Ngày / Tháng / Năm).
-  - **Trình phát nhạc trực tiếp** kết nối MediaSession (Ảnh bìa, Tên bài, Nghệ sĩ, Previous / Play-Pause / Next, hiển thị `"Chạm để nghe nhạc"` khi trống).
-- Tự phục hồi sau khi khởi động lại điện thoại (`BOOT_COMPLETED`) và tùy biến toàn diện trong **Settings → Smart Widget** (Giao diện, Màu nhấn, Độ trong suốt 0–100%, Cỡ chữ, Bật/tắt từng thành phần).
+### 2. Điều khiển nhạc thật & Trạng thái Mèo thông minh
+- Kết nối trực tiếp với Media3 `MediaSession` & Room Database: **Play/Pause** (vòng phát sáng nổi bật), **Previous**, **Next**, **Shuffle**, **Repeat (Off/All/One)**, **Favorite (lưu trực tiếp vào Room DB)**, bấm bìa/tên bài mở **Now Playing**.
+- Hiển thị **Ảnh bìa Album**, **Tên bài hát**, **Nghệ sĩ**, **Thanh tiến trình phát nhạc (ProgressBar)**, **Thời gian hiện tại** và **Tổng thời lượng**.
+- 3 trạng thái mèo tiết kiệm pin (không chạy vòng lặp animation nền): **Sleeping (`Zzz`)** khi dừng nhạc, **Listening (`♪`)** khi đang phát, **Happy (Trái tim phát sáng)** khi bài hát nằm trong Yêu thích.
+- Hỗ trợ **Dynamic Album Color** (`Palette`) pha nhẹ màu ảnh bìa vào kính mờ & viền khung.
 
-### 3. Audio Engine thật & Trung thực
-- **10-Band Equalizer thật** (`DynamicsProcessing` API 28+ / `Equalizer` nội suy tần số API 26–27) gắn trực tiếp vào `exoPlayer.audioSessionId`, kèm **Bass Boost** và **Pure Audio Mode**.
-- **Live Stereo Analog VU Meter & 16-Band Spectrum Visualizer** đọc mẫu PCM trực tiếp từ ExoPlayer (`PcmAudioProcessor`) không cần quyền micro.
-- **Đọc thông số âm thanh thật**: phân tích header FLAC/WAV/DSF/ID3v2, ReplayGain (`Track`/`Album`), tốc độ phát (`0.5x–2.0x`), phát hiện thiết bị ngõ ra qua `AudioDeviceCallback` và định dạng giải mã trực tiếp từ `ExoPlayer.onTracksChanged`.
-- **Lời bài hát `.lrc` & nhúng thật** kèm trình dán/chỉnh sửa lưu vào cơ sở dữ liệu.
+### 3. Hỗ trợ đa kích thước & 3 Chế độ kết hợp Lịch Âm Việt Nam
+- Tự động tối ưu bố cục cho **Small**, **Medium**, **Large** khi người dùng Resize trên Launcher (không méo hình mèo, không cắt nút, không chồng chữ).
+- Giữ nguyên toàn bộ **Đồng hồ kỹ thuật số (`<TextClock>` 12h/24h)**, **Lịch Dương tiếng Việt**, **Lịch Âm Việt Nam chuẩn thiên văn UTC+7 (tháng nhuận, năm nhuận)** và **Can Chi**.
+- 3 Chế độ hiển thị: **Music Cat Widget**, **Clock & Calendar**, và **Music + Clock + Lunar Calendar**.
 
-### 4. Sửa triệt để Playlist, Thư viện & Bảo vệ dữ liệu
-- Sửa hoàn toàn lỗi tạo Playlist không mở được, sửa lỗi "Tạo & Thêm" không thêm bài, sửa lỗi nút xóa trong Playlist xóa nhầm file nhạc.
-- Bổ sung Đổi tên Playlist, Thêm bài trực tiếp trong Playlist, Sắp xếp thứ tự bài lên/xuống, Xuất/Nhập M3U, tab Thể loại, Sắp xếp 6 kiểu, Hành động hàng loạt, Quản lý thư mục loại trừ, và Khôi phục hàng đợi (Queue Recovery).
-- Loại bỏ `.fallbackToDestructiveMigration()` và bổ sung `MIGRATION_3_4` bảo toàn 100% dữ liệu người dùng.
-- **Backup & Restore thật** ra/từ file JSON qua Android Storage Access Framework.
-
-### 5. GitHub CI/CD & Automatic App Update
-- Mục **App Update** trong Settings: kiểm tra phiên bản mới, hiển thị Release Notes, tải APK có tiến trình, xác minh SHA-256 + tên gói + chống downgrade + chữ ký số trước khi mở trình cài đặt Android qua `FileProvider`.
-- Tích hợp GitHub Actions tự động chạy 38 unit test → build APK → sinh `update-manifest.json` → tạo GitHub Release.
+### 4. CAT WIDGET STUDIO trong Settings (Cấu hình riêng từng Widget)
+- Chọn 6 Theme mèo trực quan kèm ảnh mèo thật, chọn màu viền, chọn màu nền, bật/tắt Neon Glow, điều chỉnh độ trong suốt 0–100%, bật/tắt Dynamic Album Color, ảnh bìa, Progress Bar, nút Favorite, chọn cỡ chữ, cấu hình Đồng hồ/Lịch Dương/Lịch Âm/Can Chi.
+- **Xem trước trực tiếp (Live Preview)** sát thực tế và nút **APPLY WIDGET** cập nhật ngay lập tức.
+- Hỗ trợ chọn và cấu hình riêng lẻ từng Widget khi người dùng đặt nhiều Widget trên màn hình chính.

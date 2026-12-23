@@ -3,10 +3,12 @@ package com.meomusic.app.playback
 import android.content.ComponentName
 import android.content.ContentUris
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
+import androidx.palette.graphics.Palette
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackParameters
@@ -145,6 +147,8 @@ class MusicPlayerController private constructor(private val context: Context) {
     private var progressJob: Job? = null
     private var lastPersistedPositionMs: Long = 0L
     private var hasRestoredQueue = false
+    private var cachedAlbumAccentUri: String? = null
+    private var cachedAlbumAccentHex: Long = 0L
 
     init {
         codecDetector.updateAudioRouting()
@@ -468,12 +472,15 @@ class MusicPlayerController private constructor(private val context: Context) {
                         }
                     }
 
-                    // Periodically persist playback position every 5 seconds for Queue Recovery
+                    // Periodically persist playback position & sync widget progress every 5 seconds
                     if (kotlin.math.abs(pos - lastPersistedPositionMs) >= 5000L) {
                         lastPersistedPositionMs = pos
-                        val songId = _currentSong.value?.id ?: -1L
-                        if (songId > 0) {
-                            launch(Dispatchers.IO) { preferences.setSavedPositionMs(pos) }
+                        val song = _currentSong.value
+                        if (song != null) {
+                            if (song.id > 0) {
+                                launch(Dispatchers.IO) { preferences.setSavedPositionMs(pos) }
+                            }
+                            updateWidgetSnapshot(song, _isPlaying.value)
                         }
                     }
                 }
@@ -665,6 +672,7 @@ class MusicPlayerController private constructor(private val context: Context) {
         val bounded = positionMs.coerceIn(0L, if (maxDur > 0L) maxDur else positionMs.coerceAtLeast(0L))
         _playbackPositionMs.value = bounded
         mediaController?.seekTo(bounded)
+        updateWidgetSnapshot(_currentSong.value, _isPlaying.value)
     }
 
     fun playNext(forceWrap: Boolean = true) {
@@ -729,6 +737,7 @@ class MusicPlayerController private constructor(private val context: Context) {
         _isShuffle.value = newVal
         mediaController?.shuffleModeEnabled = newVal
         scope.launch(Dispatchers.IO) { preferences.setShuffle(newVal) }
+        updateWidgetSnapshot(_currentSong.value, _isPlaying.value)
     }
 
     fun toggleRepeat() {
@@ -740,6 +749,7 @@ class MusicPlayerController private constructor(private val context: Context) {
         _repeatMode.value = newMode
         mediaController?.repeatMode = toExoRepeatMode(newMode)
         scope.launch(Dispatchers.IO) { preferences.setRepeatMode(newMode.name) }
+        updateWidgetSnapshot(_currentSong.value, _isPlaying.value)
     }
 
     fun setPlaybackSpeed(speed: Float) {
@@ -837,7 +847,9 @@ class MusicPlayerController private constructor(private val context: Context) {
 
     fun setFavorite(song: Song, isFav: Boolean) {
         if (_currentSong.value?.id == song.id) {
-            _currentSong.value = song.copy(isFavorite = isFav)
+            val updated = song.copy(isFavorite = isFav)
+            _currentSong.value = updated
+            updateWidgetSnapshot(updated, _isPlaying.value)
         }
         _queue.value = _queue.value.map {
             if (it.id == song.id) it.copy(isFavorite = isFav) else it
@@ -850,7 +862,11 @@ class MusicPlayerController private constructor(private val context: Context) {
     fun setFavoriteBatch(songs: List<Song>, isFav: Boolean) {
         val ids = songs.map { it.id }.toSet()
         _currentSong.value?.let { cur ->
-            if (cur.id in ids) _currentSong.value = cur.copy(isFavorite = isFav)
+            if (cur.id in ids) {
+                val updated = cur.copy(isFavorite = isFav)
+                _currentSong.value = updated
+                updateWidgetSnapshot(updated, _isPlaying.value)
+            }
         }
         _queue.value = _queue.value.map { if (it.id in ids) it.copy(isFavorite = isFav) else it }
         scope.launch(Dispatchers.IO) {
@@ -860,7 +876,9 @@ class MusicPlayerController private constructor(private val context: Context) {
 
     fun setFavoriteWithCategory(song: Song, category: SmartFavoriteCategory) {
         if (_currentSong.value?.id == song.id) {
-            _currentSong.value = song.copy(isFavorite = true, favoriteCategory = category.name)
+            val updated = song.copy(isFavorite = true, favoriteCategory = category.name)
+            _currentSong.value = updated
+            updateWidgetSnapshot(updated, _isPlaying.value)
         }
         _queue.value = _queue.value.map {
             if (it.id == song.id) it.copy(isFavorite = true, favoriteCategory = category.name) else it
@@ -1290,17 +1308,73 @@ class MusicPlayerController private constructor(private val context: Context) {
 
     private fun updateWidgetSnapshot(song: Song?, playing: Boolean) {
         if (song != null) {
+            val artUri = song.artworkUri
+            val accent = if (artUri != null && artUri == cachedAlbumAccentUri) cachedAlbumAccentHex else 0L
             WidgetPreferences.updatePlaybackSnapshot(
                 context = context,
                 title = song.title,
                 artist = song.artist,
-                artworkUri = song.artworkUri,
+                artworkUri = artUri,
                 isPlaying = playing,
                 qualityLabel = song.qualityBadgeText,
-                notifyWidget = true
+                notifyWidget = true,
+                songId = song.id,
+                isFavorite = song.isFavorite,
+                isShuffle = _isShuffle.value,
+                repeatMode = _repeatMode.value.name,
+                positionMs = _playbackPositionMs.value,
+                durationMs = _durationMs.value.takeIf { it > 0L } ?: song.durationMs,
+                albumAccentHex = accent
             )
+            if (!artUri.isNullOrBlank() && artUri != cachedAlbumAccentUri) {
+                extractAlbumAccentForWidget(song.id, artUri)
+            }
         } else {
+            cachedAlbumAccentUri = null
+            cachedAlbumAccentHex = 0L
             WidgetPreferences.clearPlaybackSnapshot(context, notifyWidget = true)
+        }
+    }
+
+    private fun extractAlbumAccentForWidget(songId: Long, artworkUri: String) {
+        scope.launch(Dispatchers.IO) {
+            val colorInt = runCatching {
+                context.contentResolver.openInputStream(Uri.parse(artworkUri))?.use { stream ->
+                    val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+                    val bmp = BitmapFactory.decodeStream(stream, null, opts) ?: return@use null
+                    val palette = Palette.from(bmp).generate()
+                    bmp.recycle()
+                    palette.getVibrantColor(
+                        palette.getLightVibrantColor(
+                            palette.getDominantColor(0)
+                        )
+                    )
+                }
+            }.getOrNull() ?: 0
+            val colorHex = if (colorInt != 0) (colorInt.toLong() and 0xFFFFFFFFL) else 0L
+            withContext(Dispatchers.Main) {
+                cachedAlbumAccentUri = artworkUri
+                cachedAlbumAccentHex = colorHex
+                val cur = _currentSong.value
+                if (cur != null && cur.id == songId && colorHex != 0L) {
+                    WidgetPreferences.updatePlaybackSnapshot(
+                        context = context,
+                        title = cur.title,
+                        artist = cur.artist,
+                        artworkUri = cur.artworkUri,
+                        isPlaying = _isPlaying.value,
+                        qualityLabel = cur.qualityBadgeText,
+                        notifyWidget = true,
+                        songId = cur.id,
+                        isFavorite = cur.isFavorite,
+                        isShuffle = _isShuffle.value,
+                        repeatMode = _repeatMode.value.name,
+                        positionMs = _playbackPositionMs.value,
+                        durationMs = _durationMs.value.takeIf { it > 0L } ?: cur.durationMs,
+                        albumAccentHex = colorHex
+                    )
+                }
+            }
         }
     }
 

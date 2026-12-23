@@ -83,7 +83,7 @@ jobs:
             "versionCode": ${VERSION_CODE},
             "versionName": "${VERSION_NAME}",
             "releaseDate": "${RELEASE_DATE}",
-            "releaseNotes": "Meo Music v${VERSION_NAME} - Native Android Lock Screen Media3 Controls, Smart Home Widget (Clock + Gregorian + Vietnamese Lunar Calendar + Music Player), Real 10-Band EQ & Live VU Meter, Non-Destructive Room Migration v3->v4, Real Backup/Restore & GitHub Auto-Update.",
+            "releaseNotes": "Meo Music v${VERSION_NAME} - Premium 3D Cat Home Screen Widget (6 Cat Themes, Cat Widget Studio, Per-Widget Config, Neon Glow, Cozy Wood, Cat Ears Frame, Full MediaSession Controls + Clock & Vietnamese Lunar Calendar), Native Android Lock Screen Media3 Controls, Real 10-Band EQ & Live VU Meter.",
             "apkUrl": "${APK_URL}",
             "sha256": "${SHA256}",
             "minimumSupportedVersion": 1

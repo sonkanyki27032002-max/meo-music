@@ -13,8 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,11 +24,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
@@ -40,19 +36,13 @@ import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FolderOff
 import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.OpenInBrowser
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,14 +52,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,31 +75,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meomusic.app.BuildConfig
-import com.meomusic.app.data.model.Song
 import com.meomusic.app.data.preferences.UserSettings
 import com.meomusic.app.playback.AppThemeMode
 import com.meomusic.app.playback.MusicPlayerController
+import com.meomusic.app.ui.components.CatWidgetStudioSection
 import com.meomusic.app.ui.components.GlassCard
 import com.meomusic.app.ui.components.MascotSunnyCat
 import com.meomusic.app.update.UpdateStatus
-import com.meomusic.app.widget.VietnameseLunarCalendar
-import com.meomusic.app.widget.WidgetConfig
-import com.meomusic.app.widget.WidgetFontScale
-import com.meomusic.app.widget.WidgetPreferences
-import com.meomusic.app.widget.WidgetStyle
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     playerController: MusicPlayerController? = null,
@@ -124,13 +103,11 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
 
     val currentTheme by (playerController?.themeMode ?: remember { MutableStateFlow(AppThemeMode.SIGNATURE_WM1ZM2) }).collectAsState()
-    val currentSong by (playerController?.currentSong ?: remember { MutableStateFlow<Song?>(null) }).collectAsState()
     val sleepTimerSecs by (playerController?.sleepTimerRemainingSeconds ?: remember { MutableStateFlow<Long?>(null) }).collectAsState()
     val isSleepFade by (playerController?.isSleepFadeEnabled ?: remember { MutableStateFlow(true) }).collectAsState()
     val showLockScreenArtwork by (playerController?.showLockScreenArtwork ?: remember { MutableStateFlow(true) }).collectAsState()
     val userSettings by (playerController?.preferences?.settingsFlow ?: remember { flowOf(UserSettings()) }).collectAsState(initial = UserSettings())
     val updateStatus by (playerController?.updateManager?.status ?: remember { MutableStateFlow<UpdateStatus>(UpdateStatus.Idle) }).collectAsState()
-    val widgetConfig by remember(context) { WidgetPreferences.observeConfig(context) }.collectAsState()
 
     var showManifestUrlDialog by remember { mutableStateOf(false) }
     var manifestUrlInput by remember { mutableStateOf("") }
@@ -138,15 +115,6 @@ fun SettingsScreen(
     var excludedFolderInput by remember { mutableStateOf("") }
     var isScanningLibrary by remember { mutableStateOf(false) }
     var isBackupBusy by remember { mutableStateOf(false) }
-
-    // Live clock tick for Smart Widget preview
-    var clockMillis by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            clockMillis = System.currentTimeMillis()
-            delay(30_000L)
-        }
-    }
 
     val lastUpdateCheckMs = remember(updateStatus, userSettings.lastUpdateCheckMs) {
         maxOf(
@@ -393,205 +361,10 @@ fun SettingsScreen(
         }
 
         // ==========================================
-        // 3. Smart Widget (Clock + Solar/Lunar Calendar + Music)
+        // 3. Cat Widget Studio
         // ==========================================
         item {
-            SectionHeader(title = "Smart Widget (Đồng hồ • Lịch Âm/Dương • Nhạc)")
-            GlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                backgroundColor = surfaceColor,
-                borderColor = outlineColor
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    // Live Mini-Preview Card
-                    SmartWidgetMiniPreview(
-                        config = widgetConfig,
-                        clockMillis = clockMillis,
-                        trackTitle = currentSong?.title,
-                        trackArtist = currentSong?.artist
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    // Style Selector
-                    Text(text = "Phong cách Widget", color = onSurfaceVariant, fontSize = 12.sp)
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        WidgetStyle.values().forEach { style ->
-                            FilterChip(
-                                selected = widgetConfig.style == style,
-                                onClick = {
-                                    WidgetPreferences.updateConfig(context) { it.copy(style = style) }
-                                },
-                                label = { Text(style.label, fontSize = 11.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = primaryColor.copy(alpha = 0.22f),
-                                    selectedLabelColor = primaryColor
-                                )
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Accent Color Swatches
-                    Text(text = "Màu nhấn (Accent)", color = onSurfaceVariant, fontSize = 12.sp)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        WidgetPreferences.ACCENT_OPTIONS.forEach { option ->
-                            val swatchColor = Color(option.colorHex)
-                            val selected = widgetConfig.accentColorHex == option.colorHex
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(swatchColor)
-                                    .border(
-                                        width = if (selected) 2.5.dp else 1.dp,
-                                        color = if (selected) Color.White else outlineColor,
-                                        shape = CircleShape
-                                    )
-                                    .clickable {
-                                        WidgetPreferences.updateConfig(context) {
-                                            it.copy(accentColorHex = option.colorHex)
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (selected) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = option.name,
-                                        tint = Color.Black,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    // Transparency Slider (0% - 100%)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(text = "Độ trong suốt nền", color = onSurfaceVariant, fontSize = 12.sp)
-                        Text(
-                            text = "${widgetConfig.transparencyPercent}%",
-                            color = primaryColor,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
-                    Slider(
-                        value = widgetConfig.transparencyPercent.toFloat(),
-                        onValueChange = { pct ->
-                            WidgetPreferences.updateConfig(context) {
-                                it.copy(transparencyPercent = pct.toInt().coerceIn(0, 100))
-                            }
-                        },
-                        valueRange = 0f..100f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = primaryColor,
-                            activeTrackColor = primaryColor,
-                            inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    )
-
-                    // Font Scale Chips
-                    Text(text = "Cỡ chữ Widget", color = onSurfaceVariant, fontSize = 12.sp)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        WidgetFontScale.values().forEach { scale ->
-                            FilterChip(
-                                selected = widgetConfig.fontScale == scale,
-                                onClick = {
-                                    WidgetPreferences.updateConfig(context) { it.copy(fontScale = scale) }
-                                },
-                                label = { Text(scale.label, fontSize = 11.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = primaryColor.copy(alpha = 0.22f),
-                                    selectedLabelColor = primaryColor
-                                )
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(color = outlineColor, modifier = Modifier.padding(vertical = 8.dp))
-
-                    SettingToggleRow(
-                        title = "Đồng hồ số",
-                        desc = "Hiển thị đồng hồ thời gian thực trên Widget",
-                        checked = widgetConfig.showClock,
-                        onCheckedChange = { enabled ->
-                            WidgetPreferences.updateConfig(context) { it.copy(showClock = enabled) }
-                        }
-                    )
-                    HorizontalDivider(color = outlineColor, modifier = Modifier.padding(vertical = 6.dp))
-                    SettingToggleRow(
-                        title = "Định dạng 24 giờ (12h / 24h)",
-                        desc = if (widgetConfig.use24HourFormat) "Đang dùng 24:00" else "Đang dùng 12h AM/PM",
-                        checked = widgetConfig.use24HourFormat,
-                        onCheckedChange = { use24 ->
-                            WidgetPreferences.updateConfig(context) { it.copy(use24HourFormat = use24) }
-                        }
-                    )
-                    HorizontalDivider(color = outlineColor, modifier = Modifier.padding(vertical = 6.dp))
-                    SettingToggleRow(
-                        title = "Lịch dương",
-                        desc = "Hiển thị Thứ, Ngày/Tháng/Năm dương lịch",
-                        checked = widgetConfig.showGregorianDate,
-                        onCheckedChange = { enabled ->
-                            WidgetPreferences.updateConfig(context) { it.copy(showGregorianDate = enabled) }
-                        }
-                    )
-                    HorizontalDivider(color = outlineColor, modifier = Modifier.padding(vertical = 6.dp))
-                    SettingToggleRow(
-                        title = "Lịch âm Việt Nam",
-                        desc = "Tính toán thiên văn chính xác (múi giờ UTC+7, có tháng nhuận)",
-                        checked = widgetConfig.showLunarDate,
-                        onCheckedChange = { enabled ->
-                            WidgetPreferences.updateConfig(context) { it.copy(showLunarDate = enabled) }
-                        }
-                    )
-                    HorizontalDivider(color = outlineColor, modifier = Modifier.padding(vertical = 6.dp))
-                    SettingToggleRow(
-                        title = "Can Chi (Ngày / Tháng / Năm)",
-                        desc = "Hiển thị thông tin Can Chi theo lịch âm Việt Nam",
-                        checked = widgetConfig.showCanChi,
-                        onCheckedChange = { enabled ->
-                            WidgetPreferences.updateConfig(context) { it.copy(showCanChi = enabled) }
-                        }
-                    )
-                    HorizontalDivider(color = outlineColor, modifier = Modifier.padding(vertical = 6.dp))
-                    SettingToggleRow(
-                        title = "Ảnh bìa Album",
-                        desc = "Hiển thị ảnh bìa bài hát đang phát trên Widget",
-                        checked = widgetConfig.showArtwork,
-                        onCheckedChange = { enabled ->
-                            WidgetPreferences.updateConfig(context) { it.copy(showArtwork = enabled) }
-                        }
-                    )
-                }
-            }
+            CatWidgetStudioSection(playerController = playerController)
             Spacer(modifier = Modifier.height(22.dp))
         }
 
@@ -1350,145 +1123,6 @@ fun SettingsScreen(
                 }
             }
         )
-    }
-}
-
-@Composable
-private fun SmartWidgetMiniPreview(
-    config: WidgetConfig,
-    clockMillis: Long,
-    trackTitle: String?,
-    trackArtist: String?
-) {
-    val calendar = remember(clockMillis) { Calendar.getInstance().apply { timeInMillis = clockMillis } }
-    val lunarDate = remember(clockMillis) { VietnameseLunarCalendar.today() }
-    val gregorianText = remember(clockMillis) { VietnameseLunarCalendar.formatGregorianVietnamese(calendar) }
-    val lunarText = remember(clockMillis) { VietnameseLunarCalendar.formatLunarShort(lunarDate) }
-    val canChiText = remember(clockMillis) { VietnameseLunarCalendar.formatCanChi(lunarDate) }
-
-    val timeText = remember(clockMillis, config.use24HourFormat) {
-        val pattern = if (config.use24HourFormat) "HH:mm" else "hh:mm a"
-        SimpleDateFormat(pattern, Locale.getDefault()).format(Date(clockMillis))
-    }
-
-    val accent = Color(config.accentColorHex)
-    val opacity = ((100 - config.transparencyPercent).coerceIn(10, 100)) / 100f
-    val isLightStyle = config.style == WidgetStyle.LIGHT_FROST
-    val cardBg = when (config.style) {
-        WidgetStyle.SIGNATURE_GOLD -> Color(0xFF101014).copy(alpha = opacity)
-        WidgetStyle.TRANSPARENT_GLASS -> Color(0xFF181A22).copy(alpha = opacity * 0.85f)
-        WidgetStyle.MIDNIGHT_DARK -> Color(0xFF000000).copy(alpha = opacity)
-        WidgetStyle.LIGHT_FROST -> Color(0xFFF3F4F6).copy(alpha = opacity)
-    }
-    val titleColor = if (isLightStyle) Color(0xFF111827) else Color(0xFFF9FAFB)
-    val subColor = if (isLightStyle) Color(0xFF4B5563) else Color(0xFF9CA3AF)
-    val scale = config.fontScale.scale
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color(0xFF1A1F2B))
-            .padding(10.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(cardBg)
-                .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                .padding(12.dp)
-        ) {
-            if (config.showClock) {
-                Text(
-                    text = timeText,
-                    color = titleColor,
-                    fontSize = (24f * scale).sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
-                )
-            }
-            if (config.showGregorianDate) {
-                Text(
-                    text = gregorianText,
-                    color = subColor,
-                    fontSize = (11f * scale).sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-            if (config.showLunarDate) {
-                Text(
-                    text = lunarText,
-                    color = accent,
-                    fontSize = (11f * scale).sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            if (config.showCanChi) {
-                Text(
-                    text = canChiText,
-                    color = subColor,
-                    fontSize = (9.5f * scale).sp
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (config.showArtwork) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(accent.copy(alpha = 0.22f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MusicNote,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = trackTitle ?: "Meo Music",
-                        color = titleColor,
-                        fontSize = (12f * scale).sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = trackArtist ?: "Sẵn sàng phát nhạc offline",
-                        color = subColor,
-                        fontSize = (10f * scale).sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.SkipPrevious, contentDescription = null, tint = subColor, modifier = Modifier.size(18.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(accent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
-                    }
-                    Icon(Icons.Default.SkipNext, contentDescription = null, tint = subColor, modifier = Modifier.size(18.dp))
-                }
-            }
-        }
     }
 }
 

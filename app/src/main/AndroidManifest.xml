@@ -83,6 +83,9 @@
                 <action android:name="com.meomusic.app.ACTION_WIDGET_PLAY_PAUSE" />
                 <action android:name="com.meomusic.app.ACTION_WIDGET_NEXT" />
                 <action android:name="com.meomusic.app.ACTION_WIDGET_PREVIOUS" />
+                <action android:name="com.meomusic.app.ACTION_WIDGET_SHUFFLE" />
+                <action android:name="com.meomusic.app.ACTION_WIDGET_REPEAT" />
+                <action android:name="com.meomusic.app.ACTION_WIDGET_FAVORITE" />
                 <action android:name="com.meomusic.app.ACTION_WIDGET_MIDNIGHT_REFRESH" />
             </intent-filter>
             <meta-data
