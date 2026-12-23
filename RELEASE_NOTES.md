@@ -1,10 +1,14 @@
-# MEO MUSIC — RELEASE NOTES (v2.2.0)
+# MEO MUSIC — RELEASE NOTES (v2.2.1)
 
-**Phiên bản:** `2.2.0`  
-**Version Code:** `3`  
+**Phiên bản:** `2.2.1`  
+**Version Code:** `4`  
 **Package ID (Debug):** `com.meomusic.app.debug` (`applicationId = com.meomusic.app`)  
 **Ngày phát hành:** 2026-12-23  
-**Loại bản dựng:** Debug-signed APK (cùng chữ ký debug & `applicationId`, nâng cấp đè trực tiếp lên `v1.0`/`v2.0`/`v2.1.0` mà không mất dữ liệu).
+**Loại bản dựng:** Debug-signed APK (đồng bộ cùng keystore ký qua GitHub Actions Secret, hỗ trợ Tự động cập nhật 1 chạm cài đè giữ nguyên toàn bộ Playlist, Yêu thích & Lịch sử).
+
+### Nâng cấp trong v2.2.1
+- **Kích hoạt Tự động cập nhật trực tuyến (Public GitHub Releases)**: Khắc phục hoàn toàn lỗi HTTP 404 trên API & link tải GitHub Release.
+- **Đồng bộ chữ ký APK trên GitHub Actions**: Sử dụng `ANDROID_DEBUG_KEYSTORE_B64` (GitHub Actions Secret) giúp APK phát hành từ CI khớp 100% chứng chỉ chữ ký với bản đã cài, vượt qua bước kiểm tra SHA-256 & chữ ký của `AppUpdateManager` và cài đè không mất dữ liệu.
 
 ---
 
