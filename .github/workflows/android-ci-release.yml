@@ -56,9 +56,11 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
-          mkdir -p "$HOME/.android"
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
-          chmod 600 "$HOME/.android/debug.keystore"
+          KEYSTORE_FILE="${RUNNER_TEMP}/meo-debug.keystore"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$KEYSTORE_FILE"
+          chmod 600 "$KEYSTORE_FILE"
+          keytool -list -keystore "$KEYSTORE_FILE" -storepass android -alias androiddebugkey
+          echo "MEO_DEBUG_KEYSTORE_PATH=${KEYSTORE_FILE}" >> "$GITHUB_ENV"
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug --no-daemon --stacktrace

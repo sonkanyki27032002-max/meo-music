@@ -12,8 +12,8 @@ android {
         applicationId = "com.meomusic.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "2.2.1"
+        versionCode = 5
+        versionName = "2.2.2"
 
         buildConfigField("String", "GITHUB_OWNER", "\"sonkanyki27032002-max\"")
         buildConfigField("String", "GITHUB_REPO", "\"meo-music\"")
@@ -25,6 +25,18 @@ android {
 
         ndk {
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))
+        }
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            val ciKeystorePath = System.getenv("MEO_DEBUG_KEYSTORE_PATH")
+            if (!ciKeystorePath.isNullOrBlank() && file(ciKeystorePath).exists()) {
+                storeFile = file(ciKeystorePath)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
     }
 
